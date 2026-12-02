@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "description": "WhatsApp chat companion and group admin bot with a customizable human-like persona, automatic long-term memory and a group archive, running on any OpenAI-compatible LLM.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/03ntity/echidna-bot.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.13"

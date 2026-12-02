@@ -14,6 +14,8 @@
 [![OpenAI-compatible](https://img.shields.io/badge/LLM-OpenAI--compatible-412991?style=flat-square)](#connect-your-model)
 [![SQLite + sqlite-vec](https://img.shields.io/badge/memory-SQLite%20%2B%20sqlite--vec-003b57?style=flat-square&logo=sqlite&logoColor=white)](#how-echidna-works)
 [![Custom personas](https://img.shields.io/badge/persona-customizable-ff8fab?style=flat-square)](persona/README.md)
+[![GitHub stars](https://img.shields.io/github/stars/03ntity/echidna-bot?style=flat-square&logo=github)](https://github.com/03ntity/echidna-bot/stargazers)
+[![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
 
 **[Make your own persona](persona/README.md) · [Configuration](.env.example) · [Commands](#commands)**
 
@@ -68,7 +70,7 @@ Everything runs on your machine. Messages and memories stay in a local SQLite da
 You need [Node.js 22.13+](https://nodejs.org) and a WhatsApp number for the bot.
 
 ```bash
-git clone https://github.com/<you>/echidna-bot.git
+git clone https://github.com/03ntity/echidna-bot.git
 cd echidna-bot
 npm install
 cp .env.example .env
@@ -365,6 +367,10 @@ The session was replaced, unlinked or banned, so reconnecting cannot help. Delet
 | The example persona's style guide | [`persona/persona.md`](persona/persona.md) |
 | Development checks | `npm run typecheck`, `npx tsx scripts/smoke.ts` (offline, fake LLM), `npx tsx scripts/smoke.ts --llm` |
 | Live probes | `scripts/probe-llm.ts`, `try-persona.ts`, `try-semantic.ts`, `try-image.ts` |
+
+## License
+
+[MIT](LICENSE). The license covers the code and the example persona. Personas you build from real chats are yours, and should stay private.
 
 ## Acknowledgements
 

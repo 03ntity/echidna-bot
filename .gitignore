@@ -1,0 +1,14 @@
+node_modules/
+.env
+# runtime data: WhatsApp credentials, archive database, temp media
+data/
+# your own persona (style guide + few-shot bank built from real chats) - never commit
+persona/private/
+persona/**/examples.jsonl
+persona/**/style-stats.json
+# raw chat exports
+_chat.txt
+*_chat.txt
+WhatsApp Chat*.txt
+WhatsApp Chat*.zip
+exports/

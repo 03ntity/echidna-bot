@@ -4,7 +4,7 @@ import { safeFetch } from '../analyze/safeFetch'
 import { extractUrls } from '../analyze/urls'
 import { log } from '../logger'
 import { mediaInfo, quotedRef } from '../wa/message'
-import { cleanup, tempFile } from './bin'
+import { cleanup, ffmpeg, tempFile } from './bin'
 import { describeDownloadError, downloadMedia, isMediaUrl } from './downloader'
 import { sendAudioFile, sendImage, sendSticker, sendVideo } from './send'
 import { imageToSticker, stickerToMedia, videoToSticker, withStickerMeta } from './sticker'
@@ -140,3 +140,48 @@ export async function downloadAndSend(client: WaClient, event: WaIncomingMessage
   }
 }
 
+
+/** Biggest audio/video file the converters download. */
+const MAX_CONVERT_BYTES = 40 * 1024 * 1024
+
+/**
+ * Converts the audio or video in the message (or the quoted one):
+ * mp3 = audio file, vn = voice note (OGG/Opus), gif = silent looping video.
+ */
+export async function convertMedia(client: WaClient, event: WaIncomingMessageEvent, message: Proto.IMessage | undefined, to: 'mp3' | 'vn' | 'gif'): Promise<{ ok: boolean; text: string }> {
+  const quoted = quotedRef(message)?.message
+  const accepts = (m: Proto.IMessage | undefined) => {
+    const info = mediaInfo(m)
+    if (!info) return false
+    if (to === 'gif') return info.kind === 'video' || (info.kind === 'document' && info.mimetype.startsWith('video/'))
+    return info.kind === 'audio' || info.kind === 'video' || (info.kind === 'document' && /^(audio|video)\//.test(info.mimetype))
+  }
+  const own = accepts(message)
+  const target = own ? message : accepts(quoted) ? quoted : undefined
+  if (!target) return { ok: false, text: to === 'gif' ? 'reply videonya dulu' : 'reply audio/video/vn-nya dulu' }
+  const size = mediaInfo(target)?.sizeBytes
+  if (size && size > MAX_CONVERT_BYTES) return { ok: false, text: 'filenya kegedean (maks 40 MB)' }
+
+  const input = await tempFile('.media')
+  const output = await tempFile(to === 'mp3' ? '.mp3' : to === 'vn' ? '.ogg' : '.mp4')
+  try {
+    await client.message.downloadToFile(own ? event : target, input, { maxBytes: MAX_CONVERT_BYTES })
+    const args =
+      to === 'mp3'
+        ? ['-i', input, '-vn', '-c:a', 'libmp3lame', '-b:a', '128k', output]
+        : to === 'vn'
+          ? ['-i', input, '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '48k', '-application', 'voip', output]
+          : ['-i', input, '-an', '-t', '30', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output]
+    await ffmpeg(args, 180_000)
+    const chat = event.key.remoteJid
+    if (to === 'mp3') await sendAudioFile(client, chat, output, 'audio/mpeg', event)
+    else if (to === 'vn') await client.message.send(chat, { type: 'audio', media: output, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quote: event })
+    else await sendVideo(client, chat, output, undefined, event, true)
+    return { ok: true, text: `${to} sent` }
+  } catch (err) {
+    log.warn({ err: (err as Error).message, to }, 'Media conversion failed')
+    return { ok: false, text: 'gagal ngonversi, filenya rusak atau formatnya ga didukung' }
+  } finally {
+    await cleanup(input, output)
+  }
+}

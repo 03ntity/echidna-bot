@@ -201,6 +201,15 @@ assert.deepEqual(splitBubbles('ada nih\n\n1. a\n   x\n2. b\n\nyg form jgn lupa')
 assert.deepEqual(parseCommand('/cari link figma'), { name: 'cari', args: 'link figma' })
 assert.deepEqual(parseCommand('/menu'), { name: 'help', args: '' })
 assert.equal(parseCommand('/unknown'), undefined)
+assert.equal(parseCommand('/sticker2'), undefined) // the command name must end at a word boundary
+assert.deepEqual(parseCommand('.gmode admin'), { name: 'akses', args: 'admin' }) // kurisu alias
+assert.deepEqual(parseCommand('toimg', false), { name: 'toimg', args: '' }) // shortcut command line
+assert.equal(parseCommand('toimg'), undefined)
+assert.deepEqual(parseCommand('.tosticker atas|bawah'), { name: 'sticker', args: 'atas|bawah' })
+assert.deepEqual(parseCommand('!tomp3'), { name: 'tomp3', args: '' })
+assert.deepEqual(parseCommand('/tutup'), { name: 'group', args: 'close' })
+assert.deepEqual(parseCommand('.> 1 + 1'), { name: 'eval', args: '1 + 1' })
+assert.deepEqual(parseCommand('.colong pack|me'), { name: 'take', args: 'pack|me' })
 assert.equal(looksImportant('wkwk', undefined), false)
 assert.equal(looksImportant('ini linknya https://drive.google.com/x', undefined), true)
 assert.equal(looksImportant('jangan lupa besok deadline tugas jam 9 pagi ya guys', undefined), true)
@@ -217,6 +226,33 @@ const frame = path.join(process.env.DATA_DIR, 'f.jpg')
 await run(ffmpegPath, ['-y', '-loglevel', 'error', '-ss', '1.5', '-i', video, '-frames:v', '1', '-vf', 'scale=768:-2', frame])
 assert.ok(fs.statSync(frame).size > 1000)
 ok('ffmpeg duration probe + frame extraction')
+
+// --- /tomp3, /tovn, /togif on a quoted video (fake WhatsApp client) ---
+{
+  const clip = path.join(process.env.DATA_DIR, 'clip.webm')
+  await run(ffmpegPath, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=321x241:rate=10', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '2', '-c:v', 'libvpx-vp9', '-c:a', 'libopus', clip])
+  const { convertMedia } = await import('../src/media/actions')
+  const sent: Array<{ type: string; mimetype?: string; ptt?: boolean; gifPlayback?: boolean; size: number }> = []
+  const fakeClient = {
+    message: {
+      downloadToFile: async (_src: unknown, file: string) => fs.copyFileSync(clip, file),
+      send: async (_chat: string, content: { type: string; media: string; mimetype?: string; ptt?: boolean; gifPlayback?: boolean }) => {
+        sent.push({ type: content.type, mimetype: content.mimetype, ptt: content.ptt, gifPlayback: content.gifPlayback, size: fs.statSync(content.media).size })
+      },
+    },
+  } as never
+  const event = { key: { remoteJid: '123@g.us', id: 'x' } } as never
+  const replyingToVideo = { extendedTextMessage: { text: '/tomp3', contextInfo: { stanzaId: 'v1', participant: 'a@s.whatsapp.net', quotedMessage: { videoMessage: { mimetype: 'video/webm' } } } } }
+  for (const to of ['mp3', 'vn', 'gif'] as const) assert.ok((await convertMedia(fakeClient, event, replyingToVideo, to)).ok, to)
+  assert.deepEqual(sent.map((s) => [s.type, s.mimetype, Boolean(s.ptt), Boolean(s.gifPlayback)]), [
+    ['audio', 'audio/mpeg', false, false],
+    ['audio', 'audio/ogg; codecs=opus', true, false],
+    ['video', 'video/mp4', false, true],
+  ])
+  assert.ok(sent.every((s) => s.size > 1000))
+  assert.equal((await convertMedia(fakeClient, event, { conversation: 'hai' }, 'mp3')).ok, false) // nothing to convert
+}
+ok('media converters: tomp3, tovn, togif')
 
 // --- PDF text extraction (local, provider-independent) ---
 const { pdfParts } = await import('../src/analyze/pdf')
@@ -491,6 +527,46 @@ if (!REAL_LLM) {
     assert.ok(rem.getReminder(made.reminder.id)!.next_ts > nowSec)
   }
   ok('reminders: no burst of missed daily reminders after downtime')
+
+  // Pause / resume (kurisu's reminder pause).
+  if (made.ok) {
+    assert.equal(rem.pauseReminder(made.reminder.id, '6281111'), true)
+    assert.equal(rem.dueUserReminders(nowSec + 10 * 86400).some((r) => r.id === made.reminder.id), false)
+    assert.equal(rem.listReminders('6281111').find((r) => r.id === made.reminder.id)?.status, 'paused')
+    const resumed = rem.resumeReminder(made.reminder.id, '6281111')
+    assert.ok(resumed.ok && resumed.nextTs > nowSec)
+    assert.equal(rem.resumeReminder(made.reminder.id, '6281111').ok, false) // already active
+  }
+  ok('reminders: pause and resume')
+
+  // Owner settings: prefixes, extra owners, self mode, shortcuts.
+  const state = await import('../src/features/botstate')
+  const { isOwner } = await import('../src/wa/groups')
+  state.setPrefixes(['#'])
+  assert.deepEqual(parseCommand('#ping'), { name: 'ping', args: '' })
+  assert.equal(parseCommand('/ping'), undefined)
+  state.setPrefixes(state.DEFAULT_PREFIXES)
+  assert.deepEqual(parseCommand('/ping'), { name: 'ping', args: '' })
+  assert.equal(isOwner('6289999999999@s.whatsapp.net'), false)
+  assert.equal(state.addOwner({ ids: ['6289999999999', '123456789012345'], name: 'Owner2', addedBy: 'test', addedTs: nowSec }), true)
+  assert.equal(isOwner('123456789012345@lid'), true) // matched by LID too
+  assert.equal(state.addOwner({ ids: ['6289999999999'], name: 'dup', addedBy: 'test', addedTs: nowSec }), false)
+  assert.equal(state.removeOwner('1')?.name, 'Owner2')
+  assert.equal(isOwner('6289999999999@s.whatsapp.net'), false)
+  state.setBotMode('self')
+  assert.equal(state.botMode(), 'self')
+  state.setBotMode('public')
+  state.saveShortcuts({ stickers: { abc: 'toimg' }, emojis: { '🖼️': 'toimg' } })
+  assert.equal(state.shortcuts().emojis['🖼️'], 'toimg')
+  ok('owner settings: prefixes, extra owners, mode, shortcuts')
+
+  // Admin corrections of warnings.
+  const warns = await import('../src/features/warnings')
+  warns.setWarns(grp, '6282222', 2)
+  assert.equal(warns.getWarns(grp, '6282222').count, 2)
+  warns.setWarns(grp, '6282222', 0)
+  assert.equal(warns.getWarns(grp, '6282222').count, 0)
+  ok('member set warnings')
 }
 
 // --- media-utils processor loads with the bundled binaries ---

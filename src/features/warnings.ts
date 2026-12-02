@@ -20,6 +20,16 @@ export function addWarn(chat: string, jid: string, reason: string): WarnState {
   return next
 }
 
+/** Sets the warning count directly (admin correction); 0 clears it. */
+export function setWarns(chat: string, jid: string, count: number): void {
+  if (count <= 0) return resetWarns(chat, jid)
+  const state = getWarns(chat, jid)
+  db.prepare(`
+    INSERT INTO warnings (chat, jid, count, reasons) VALUES (?, ?, ?, ?)
+    ON CONFLICT(chat, jid) DO UPDATE SET count = excluded.count
+  `).run(chat, jid, count, JSON.stringify(state.reasons))
+}
+
 export function resetWarns(chat: string, jid: string): void {
   db.prepare(`DELETE FROM warnings WHERE chat = ? AND jid = ?`).run(chat, jid)
 }

@@ -1,5 +1,6 @@
 import type { WaClient } from 'zapo-js'
 import { config } from '../config'
+import { isExtraOwner } from '../features/botstate'
 import { log } from '../logger'
 import { selfIds } from './client'
 import { personId, userPart } from './message'
@@ -85,7 +86,7 @@ const ownerLids = new Set<string>()
  * checks work whichever form a message arrives with.
  */
 export async function resolveConfiguredLids(client: WaClient): Promise<void> {
-  const phones = [...new Set([...config.bot.owners, ...config.persona.partners])].filter((n) => /^d{8,}$/.test(n))
+  const phones = [...new Set([...config.bot.owners, ...config.persona.partners])].filter((n) => /^\d{8,}$/.test(n))
   if (!phones.length) return
   try {
     const results = await client.profile.getLidsByPhoneNumbers(phones)
@@ -102,8 +103,13 @@ export async function resolveConfiguredLids(client: WaClient): Promise<void> {
   }
 }
 
+/** BOT_OWNERS from .env (phone or resolved LID), or an owner added with /owner add. */
 export function isOwner(...ids: Array<string | undefined | null>): boolean {
-  return ids.some((id) => id && (config.bot.owners.has(userPart(id)) || ownerLids.has(userPart(id))))
+  return ids.some((id) => {
+    if (!id) return false
+    const user = userPart(id)
+    return config.bot.owners.has(user) || ownerLids.has(user) || isExtraOwner(user)
+  })
 }
 
 export async function isGroupAdmin(client: WaClient, chat: string, senderJid: string, senderAlt?: string): Promise<boolean> {

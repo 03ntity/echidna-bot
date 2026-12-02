@@ -276,31 +276,66 @@ Full guide: **[persona/README.md](persona/README.md)**.
 
 ## Commands
 
-The prefix can be `/`, `.` or `!`. Almost everything also works in plain language, for example "ingetin aku besok jam 7 bawa laptop".
+The default prefixes are `/`, `.` and `!`; owners can change them with `/prefix`. Almost everything also works in plain language, for example "ingetin aku besok jam 7 bawa laptop". Every command name and alias from [kurisu](https://github.com/meowdiocre/kurisu) works too (`summary`, `reminder`, `gmode`, `smeme`, `colong`, `tovid`, `>`, `$` and so on), plus common names such as `tosticker`, `toaudio` and `h`.
 
 <details>
-<summary><strong>All commands</strong></summary>
+<summary><strong>Everyone</strong></summary>
+
+| Command | What it does |
+|---|---|
+| `/help` (`/menu`) | Shows the command list |
+| `/ping` | Latency, uptime, CPU, RAM, OS and Node version |
+| `/ingat <kapan> \| <apa>` · `/ingat` · `/ingat batal\|jeda\|lanjut <id>` | Reminders: `10m`, `20:30`, `2026-12-24 08:00`, `daily 08:00`, `weekly senin 07:00`, `monthly 1 09:00`. They can be paused and resumed |
+| `/note [list\|add\|get\|del] [nama] [isi]` | Personal notes |
+| `/analisis [fokus]` | Analyzes the quoted or attached image, video, file or link |
+| `/s` (`/tosticker`) `[atas\|bawah]` · `/toimg` · `/take <pack>\|<author>` | Stickers from images, videos, GIFs or links, with optional meme text; sticker back to image or video; new pack/author |
+| `/tomp3` · `/tovn` · `/togif` | Reply to audio or video: turn it into an MP3, a voice note, or a silent looping video |
+| `/dl <link> [mp3]` | Downloads from social media |
+| `/vn <teks>` | Says the text as a voice note |
+| `/del` | Reply to one of the bot's messages to delete it |
+| `/persona` | Shows your persona mode |
+
+</details>
+
+<details>
+<summary><strong>Groups</strong></summary>
 
 | Command | Who | What it does |
 |---|---|---|
-| `/help` | all | Shows the command list |
-| `/ingat <kapan> \| <apa>` · `/ingat` · `/ingat batal <id>` | all | Reminders: `10m`, `20:30`, `2026-12-24 08:00`, `daily 08:00`, `weekly senin 07:00`, `monthly 1 09:00` |
-| `/note [nama] [isi]` · `/note hapus <nama>` | all | Personal notes |
-| `/analisis [fokus]` | all | Analyzes the quoted or attached image, video, file or link |
-| `/s [atas\|bawah]` · `/toimg` · `/take <pack>\|<author>` | all | Stickers |
-| `/dl <link> [mp3]` | all | Downloads from social media |
-| `/vn <teks>` | all | Says the text as a voice note |
-| `/persona` · `/persona @user pacar\|teman` | owner | Persona mode. Without a target, it sets the owner's own mode |
-| `/cari` · `/link` · `/file` · `/penting` · `/siapa <topik>` | group | Searches the archive |
-| `/rekap [3 hari]` · `/lewat` | group | Recap of a period, or of what you missed |
-| `/gnote [nama] [isi]` | group | Group notes; only admins can write them |
-| `/board` | group | Most active members |
-| `/optout` · `/optin` | group | Stops or resumes archiving your messages |
+| `/cari` · `/link` · `/file` · `/penting` · `/siapa <topik>` | all | Searches the archive |
+| `/rekap [3 hari\|100]` · `/lewat` | all | Recap of a period or of the last N messages, or of what you missed |
+| `/gnote [nama] [isi]` | all | Group notes; only admins can write them |
+| `/board` | all | The 10 most active members |
+| `/member [@orang]` | all | A member's score, warnings, role and last activity |
+| `/optout` · `/optin` | all | Stops or resumes archiving your messages |
+| `/member set <score\|warnings\|name> <nilai>` | admin | Corrects a member's data; `+5` or `-2` changes it relatively |
 | `/kick` · `/warn [alasan]` · `/unwarn` | admin | Acts on the member you reply to, mention or type the number of |
+| `/promote` · `/demote` | admin | Makes a member admin, or removes their admin role |
+| `/hidetag <teks>` · `/tagall [teks]` | admin | Mentions every member, silently or as a visible list |
+| `/group open\|close\|lock\|unlock` · `/buka` · `/tutup` | admin | Who may send messages, and who may edit the group info |
+| `/linkgc` · `/revoke` | all · admin | Shows the invite link; resets it |
+| `/setname <nama>` · `/setdesc <teks>` | admin | Renames the group or changes its description |
+| `/del` | admin | Reply to anyone's message to delete it |
+| `/randkick <skor\|min-max> [jumlah]` | admin | Kicks random inactive members in a score range. Admins, owners, the bot and you are never picked |
 | `/welcome on\|off [teks]` · `/goodbye on\|off [teks]` | admin | Templates; use `{user}` and `{group}` |
 | `/blockword add\|del\|list <kata\|link:all\|link:wa>` | admin | Message filter |
-| `/akses all\|admin` · `/maxwarn <n>` · `/arsip on\|off` | admin | Group settings |
+| `/akses all\|admin` (`/gmode`) · `/maxwarn <n>` · `/arsip on\|off` | admin | Group settings |
 | `/aturan [isi]` · `/hapus <id>` | admin | What to archive and when to send recaps; delete an archive item |
+
+</details>
+
+<details>
+<summary><strong>Owner</strong></summary>
+
+| Command | What it does |
+|---|---|
+| `/persona @user pacar\|teman` · `/persona pacar` | Sets someone's persona mode, or your own |
+| `/owner list\|add\|del` | More owners besides `BOT_OWNERS`, added by reply, mention or number |
+| `/mode public\|self` | `self` makes the bot answer owners only |
+| `/prefix list\|add\|set\|del\|reset` | Command prefixes (1–3 symbols each) |
+| `/shortcut list\|add\|del\|reset` | Makes a sticker, or a reaction emoji, run a command. For example, reacting 🖼️ to a sticker runs `toimg` on it |
+| `/join <link>` · `/leave` | Joins a group by invite link, or leaves the current group |
+| `/eval <js>` · `/exec <shell>` | Runs code on the host. **Off by default**; enable with `OWNER_EVAL=true` only if you understand the risk |
 
 </details>
 

@@ -134,6 +134,8 @@ export const config = {
     allowedGroups: new Set(list(process.env.ALLOWED_GROUPS)),
     owners: new Set(list(process.env.BOT_OWNERS).map((n) => n.replace(/\D/g, ''))),
     timezone: timezone(),
+    /** Owner-only /eval and /exec run code on this machine; off unless explicitly enabled. */
+    ownerEval: bool(process.env.OWNER_EVAL, false),
   },
   paths: {
     dataDir,

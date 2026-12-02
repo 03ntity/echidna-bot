@@ -66,7 +66,9 @@ const listRemindersTool: Tool<ToolContext> = {
   schema: z.object({}),
   async run(_args, ctx) {
     const list = listReminders(ctx.person)
-    return list.length ? list.map((r) => `#${r.id} ${fmtTime(r.next_ts)} (${r.schedule}): ${r.message}`).join('\n') : 'No active reminders.'
+    return list.length
+      ? list.map((r) => `#${r.id} ${fmtTime(r.next_ts)} (${r.schedule})${r.status === 'paused' ? ' [paused]' : ''}: ${r.message}`).join('\n')
+      : 'No active reminders.'
   },
 }
 

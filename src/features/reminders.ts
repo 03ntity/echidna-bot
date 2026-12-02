@@ -24,7 +24,7 @@ export interface UserReminder {
   next_ts: number
   message: string
   rewrite: number
-  status: 'active' | 'done' | 'cancelled'
+  status: 'active' | 'paused' | 'done' | 'cancelled'
   created_ts: number
 }
 
@@ -142,12 +142,27 @@ export function getReminder(id: number): UserReminder | undefined {
   return db.prepare(`SELECT * FROM user_reminders WHERE id = ?`).get(id) as UserReminder | undefined
 }
 
+/** Active and paused reminders of one person. */
 export function listReminders(owner: string): UserReminder[] {
-  return db.prepare(`SELECT * FROM user_reminders WHERE owner = ? AND status = 'active' ORDER BY next_ts`).all(owner) as UserReminder[]
+  return db.prepare(`SELECT * FROM user_reminders WHERE owner = ? AND status IN ('active', 'paused') ORDER BY status, next_ts`).all(owner) as UserReminder[]
+}
+
+export function pauseReminder(id: number, owner: string): boolean {
+  return db.prepare(`UPDATE user_reminders SET status = 'paused' WHERE id = ? AND owner = ? AND status = 'active'`).run(id, owner).changes > 0
+}
+
+/** Resumes from now; a one-off reminder whose time already passed cannot be resumed. */
+export function resumeReminder(id: number, owner: string): { ok: true; nextTs: number } | { ok: false; reason: 'not_found' | 'expired' } {
+  const r = db.prepare(`SELECT * FROM user_reminders WHERE id = ? AND owner = ? AND status = 'paused'`).get(id, owner) as UserReminder | undefined
+  if (!r) return { ok: false, reason: 'not_found' }
+  const next = isRecurring(r.schedule) ? nextRun(r.schedule) : r.next_ts * 1000 > Date.now() ? r.next_ts : undefined
+  if (!next) return { ok: false, reason: 'expired' }
+  db.prepare(`UPDATE user_reminders SET status = 'active', next_ts = ? WHERE id = ?`).run(next, id)
+  return { ok: true, nextTs: next }
 }
 
 export function cancelReminder(id: number, owner: string): boolean {
-  return db.prepare(`UPDATE user_reminders SET status = 'cancelled' WHERE id = ? AND owner = ? AND status = 'active'`).run(id, owner).changes > 0
+  return db.prepare(`UPDATE user_reminders SET status = 'cancelled' WHERE id = ? AND owner = ? AND status IN ('active', 'paused')`).run(id, owner).changes > 0
 }
 
 export function dueUserReminders(nowSec: number): UserReminder[] {

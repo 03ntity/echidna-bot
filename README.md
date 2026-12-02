@@ -2,7 +2,7 @@
 
 # echidna-bot
 
-<img src="assets/logo.png" alt="echidna-bot logo: a pixel-art girl with long white hair and a butterfly clip peeking over the word ECHIDNA, chat companion + group admin" width="240">
+<img src="assets/echidna-logo.png" alt="echidna-bot logo: a pixel-art girl with long white hair and a butterfly clip peeking over the word ECHIDNA, chat companion + group admin" width="240">
 
 ### A WhatsApp friend that texts like a real person, and helps run your groups.
 
